@@ -1,0 +1,5 @@
+file pi_e816_volts.template {
+  pattern { P,     R,      AXIS, PORT,   DRVL, DRVH }
+          { 18ID:Mono:DCM:,  pzt1:,  A,    MOXA1,  -20,    120  }
+          { 18ID:Mono:DMM:,  pzt2:,  A,    MOXA2,  -20,    120  }
+}

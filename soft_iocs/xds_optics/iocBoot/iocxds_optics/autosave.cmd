@@ -26,6 +26,8 @@ set_savefile_path("${TOP}/iocBoot/${IOC}/autosave", "")
 # DMC autosave restore configuration
 # restore settings in pass 0 so encoder ratio is set correctly for position restore in device support init
 set_pass0_restoreFile("all_settings.sav")
+# restore piezo settings in pass 0 so encoder ratio is set correctly for position restore in device support init
+set_pass0_restoreFile("piezo_settings.sav")
 # restore positions in pass 0 so motors don't move
 set_pass0_restoreFile("all_positions.sav")
 # restore kinematic equation character arrays in pass 1

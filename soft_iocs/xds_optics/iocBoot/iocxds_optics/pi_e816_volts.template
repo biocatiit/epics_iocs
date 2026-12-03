@@ -1,0 +1,41 @@
+# pi_e816_volts.template
+# Macros: P, R, AXIS, PORT
+# Optional: DRVL (default 0), DRVH (default 100), SCAN_RATE (default "1 second")
+# DRVL/DRVH are placeholders: set them to your actuator's safe range.
+
+record(ao, "$(P)$(R)Volts") {
+    field(DESC, "Open-loop voltage setpoint")
+    field(DTYP, "stream")
+    field(OUT,  "@pi_e816.proto setVolts($(AXIS)) $(PORT)")
+    field(EGU,  "V")
+    field(PREC, "3")
+    field(DRVL, "$(DRVL=0)")
+    field(DRVH, "$(DRVH=100)")
+    field(LOPR, "$(DRVL=0)")
+    field(HOPR, "$(DRVH=100)")
+    field(PINI, "NO")
+}
+
+record(ai, "$(P)$(R)VoltsRBV") {
+    field(DESC, "Actual piezo output voltage")
+    field(DTYP, "stream")
+    field(INP,  "@pi_e816.proto getVoltsOut($(AXIS)) $(PORT)")
+    field(SCAN, "$(SCAN_RATE=Passive)")
+    field(EGU,  "V")
+    field(PREC, "3")
+}
+
+# Manual error query: caput $(P)$(R)ErrCode.PROC 1
+# Reading ERR? clears the controller error, so keep this passive.
+record(ai, "$(P)$(R)ErrCode") {
+    field(DESC, "Last controller error code")
+    field(DTYP, "stream")
+    field(INP,  "@pi_e816.proto getErr() $(PORT)")
+    field(SCAN, "Passive")
+}
+
+record(fanout, "$(P)$(R)ReadAll") {
+    field(DESC, "Read VoltsRBV")
+    field(SCAN, "Passive")
+    field(LNK1, "$(P)$(R)VoltsRBV")
+}

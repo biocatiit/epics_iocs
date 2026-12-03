@@ -1,0 +1,7 @@
+file pi_e816_poll.template
+{
+pattern
+{ P,                    M,   POLL_RATE }
+{ 18ID:Mono:DCMPiezo:,  m1,  "1 second" }
+{ 18ID:Mono:DMMPiezo:,  m1,  "1 second" }
+}

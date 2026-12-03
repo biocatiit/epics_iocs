@@ -1,0 +1,3 @@
+#piezo_settings.req
+file "PI_E816.req" P=18ID:Mono:DCMPiezo:, M=m1
+file "PI_E816.req" P=18ID:Mono:DMMPiezo:, M=m1

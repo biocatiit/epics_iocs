@@ -1,0 +1,7 @@
+# Macros: P, M (motor name), optional POLL_RATE (default "1 second")
+record(longout, "$(P)$(M)Poll") {
+    field(DESC, "Periodic motor status update")
+    field(VAL,  "1")
+    field(OUT,  "$(P)$(M).STUP PP")
+    field(SCAN, "$(POLL_RATE=1 second)")
+}

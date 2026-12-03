@@ -1,0 +1,17 @@
+# pi_e816.proto -- PI E-816 (firmware V3.25) open-loop voltage control
+# $1 = axis identifier (e.g. A)
+
+InTerminator  = LF;
+OutTerminator = LF;
+ReplyTimeout = 2000;
+ReadTimeout  = 1000;
+LockTimeout  = 5000;
+
+setVolts {
+    out "SVA \$1 %.3f";
+}
+
+getVolts { out "SVA? \$1"; in "%f"; }
+getVoltsOut { out "VOL? A"; in "%f"; }
+getPos   { out "POS? \$1"; in "%f"; }
+getErr   { out "ERR?";    in "%d"; }

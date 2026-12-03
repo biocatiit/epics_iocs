@@ -1,0 +1,7 @@
+file "$(MOTOR)/db/motor.db"
+{
+pattern
+{P,     N,  M,        DTYP,      C,  S,  DESC,          EGU,      DIR,  VELO,  VBAS,  ACCL,  BDST,  BVEL,  BACC,  MRES,   PREC,  DHLM,   DLLM,   INIT}
+{18ID:Mono:DCMPiezo:,   1,  "m$(N)",  "PIE816",  0,  0,  "DCM piezo motor $(N)",  um,       Pos,  1,     .1,    .2,    0,     1,      .2,  0.0001, 5,     45.001,    -0.001,   ""}
+{18ID:Mono:DMMPiezo:,   1,  "m$(N)",  "PIE816",  1,  0,  "DMM piezo motor $(N)",  um,       Pos,  1,     .1,    .2,    0,     1,      .2,  0.0001, 5,     45.001,    -0.001,   ""}
+}
