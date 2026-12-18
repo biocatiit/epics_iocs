@@ -1,0 +1,68 @@
+# diraTRON.iocsh : one call per controller
+# Macros: NAME (unique port prefix), SLAVE (Modbus address), P, R, LABEL
+# Optional: TCP (asyn IP port, default MOXA3)
+#           FAST, MED, SLOW (poll periods in ms; defaults 4000, 10000, 20000)
+#           XPMIN (floor for Xp1 writes, default 0.01; TEMPORARY, must stay
+#                  at or below each controller's current Xp1)
+#
+# drvModbusAsynConfigure(port, tcpPort, slave, function, startAddr(decimal),
+#                        lengthWords, dataType, pollMs, plcType)
+# FLOAT32_LE = low word at address N, high word at N+1 (matches JUMO format).
+#   CONFIRMED on hardware (reads and writes).
+# Record offsets are in 16-bit words from the block start. CONFIRMED on hardware.
+
+# ---------- READ blocks (FC3) ----------
+# 0x7000 analog input (2 words). Kept separate so the nonexistent
+# min/max/tara registers 0x7002-0x7006 are never read.
+drvModbusAsynConfigure("$(NAME)_T",    "$(TCP=MOXA3)", $(SLAVE), 3, 28672,  2, "FLOAT32_LE", $(FAST=4000),  "diraTRON")
+# 0x7010-0x7019: SPActive(+0) Actual(+2) Deviation(+4) OutLevel(+6) SP1_RBV(+8)
+drvModbusAsynConfigure("$(NAME)_PV",   "$(TCP=MOXA3)", $(SLAVE), 3, 28688, 10, "FLOAT32_LE", $(FAST=4000),  "diraTRON")
+# 0x6D50-0x6D56: limit-monitor bits (+0), controller status bits (+6)
+drvModbusAsynConfigure("$(NAME)_STAT", "$(TCP=MOXA3)", $(SLAVE), 3, 27984,  7, "UINT16",     $(FAST=4000),  "diraTRON")
+# 0x4B38 controller mode
+drvModbusAsynConfigure("$(NAME)_MODE", "$(TCP=MOXA3)", $(SLAVE), 3, 19256,  1, "UINT16",     $(FAST=4000),  "diraTRON")
+# 0x7050 analog output (units NOT verified: reads ~0.43 with OutLevel 0)
+drvModbusAsynConfigure("$(NAME)_AOUT", "$(TCP=MOXA3)", $(SLAVE), 3, 28752,  2, "FLOAT32_LE", $(MED=10000), "diraTRON")
+# 0x52E9 active setpoint number
+drvModbusAsynConfigure("$(NAME)_SPN",  "$(TCP=MOXA3)", $(SLAVE), 3, 21225,  1, "UINT16",     $(MED=10000), "diraTRON")
+# 0x4B2C manual mode due to range over/underflow
+drvModbusAsynConfigure("$(NAME)_MRE",  "$(TCP=MOXA3)", $(SLAVE), 3, 19244,  1, "UINT16",     $(MED=10000), "diraTRON")
+# 0x1F00 control structure 1
+drvModbusAsynConfigure("$(NAME)_CS",   "$(TCP=MOXA3)", $(SLAVE), 3,  7936,  1, "UINT16",     $(SLOW=20000), "diraTRON")
+# 0x1F02-0x1F0B floats: Xp1(+0) Xp2(+2, unused) Tv1(+4) Tv2(+6, unused) Tn1(+8)
+drvModbusAsynConfigure("$(NAME)_PIDF", "$(TCP=MOXA3)", $(SLAVE), 3,  7938, 10, "FLOAT32_LE", $(SLOW=20000), "diraTRON")
+# 0x1F19-0x1F1B int16: Y0(+0) Y1(+1) Y2(+2)
+drvModbusAsynConfigure("$(NAME)_PIDI", "$(TCP=MOXA3)", $(SLAVE), 3,  7961,  3, "INT16",      $(SLOW=20000), "diraTRON")
+
+# ---------- WRITE ports: exactly one value each, pollMs = 0 ----------
+# pollMs = 0 means no initial read, and nothing is written at IOC start.
+# 0x2114 setpoint 1 (tested on all four controllers)
+drvModbusAsynConfigure("$(NAME)_SP1W", "$(TCP=MOXA3)", $(SLAVE), 16,  8468, 2, "FLOAT32_LE", 0, "diraTRON")
+# 0x1F00 control structure 1 (rewrite-tested on DMM1 only)
+drvModbusAsynConfigure("$(NAME)_CSW",  "$(TCP=MOXA3)", $(SLAVE),  6,  7936, 1, "UINT16",     0, "diraTRON")
+# 0x1F02 Xp1 (tested on DMM1 only)
+drvModbusAsynConfigure("$(NAME)_XPW",  "$(TCP=MOXA3)", $(SLAVE), 16,  7938, 2, "FLOAT32_LE", 0, "diraTRON")
+# 0x1F06 Tv1 (tested on DMM1 only)
+drvModbusAsynConfigure("$(NAME)_TVW",  "$(TCP=MOXA3)", $(SLAVE), 16,  7942, 2, "FLOAT32_LE", 0, "diraTRON")
+# 0x1F0A Tn1 (tested on DMM1 only)
+drvModbusAsynConfigure("$(NAME)_TNW",  "$(TCP=MOXA3)", $(SLAVE), 16,  7946, 2, "FLOAT32_LE", 0, "diraTRON")
+# 0x1F19 Y0 (rewrite-tested on DMM1 only)
+drvModbusAsynConfigure("$(NAME)_Y0W",  "$(TCP=MOXA3)", $(SLAVE),  6,  7961, 1, "INT16",      0, "diraTRON")
+# 0x1F1A Y1 (max output; rewrite-tested on DMM1 only)
+drvModbusAsynConfigure("$(NAME)_Y1W",  "$(TCP=MOXA3)", $(SLAVE),  6,  7962, 1, "INT16",      0, "diraTRON")
+# 0x1F1B Y2 (min output; interface doc mislabels it "Y1 min").
+#   CONFIRMED against the front panel. Rewrite-tested on DMM1 only.
+drvModbusAsynConfigure("$(NAME)_Y2W",  "$(TCP=MOXA3)", $(SLAVE),  6,  7963, 1, "INT16",      0, "diraTRON")
+# Commands: plain writes, semantics undocumented, UNTESTED. Do not use.
+# 0x5350 autotune start
+drvModbusAsynConfigure("$(NAME)_ATS",  "$(TCP=MOXA3)", $(SLAVE),  6, 21328, 1, "UINT16",     0, "diraTRON")
+# 0x5351 autotune abort
+drvModbusAsynConfigure("$(NAME)_ATA",  "$(TCP=MOXA3)", $(SLAVE),  6, 21329, 1, "UINT16",     0, "diraTRON")
+# 0x5353 change to automatic
+drvModbusAsynConfigure("$(NAME)_AUTO", "$(TCP=MOXA3)", $(SLAVE),  6, 21331, 1, "UINT16",     0, "diraTRON")
+# 0x5368 acknowledge limit alarms
+drvModbusAsynConfigure("$(NAME)_ACK",  "$(TCP=MOXA3)", $(SLAVE),  6, 21352, 1, "UINT16",     0, "diraTRON")
+# 0x6D00 save configuration to EEPROM (use sparingly; endurance undocumented)
+drvModbusAsynConfigure("$(NAME)_SAVE", "$(TCP=MOXA3)", $(SLAVE),  6, 27904, 1, "UINT16",     0, "diraTRON")
+
+dbLoadRecords("diraTRON.template", "P=$(P),R=$(R),NAME=$(NAME),LABEL=$(LABEL),XPMIN=$(XPMIN=0.01)")

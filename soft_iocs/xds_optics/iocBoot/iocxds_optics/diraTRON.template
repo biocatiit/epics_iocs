@@ -1,0 +1,391 @@
+# diraTRON.template   Macros: P, R, NAME, LABEL; optional XPMIN (default 0.01)
+# No PINI and no autosave on any writable record.
+# Nothing writes to a controller at IOC start.
+# NOTE: this file must contain records only. No drvModbusAsynConfigure lines.
+
+# ---------------- Identification ----------------
+record(stringin, "$(P)$(R)Desc") {
+  field(DESC, "Heater description")
+  field(VAL,  "$(LABEL)")
+}
+record(stringin, "$(P)$(R)Model") {
+  field(DESC, "Controller model")
+  field(VAL,  "JUMO diraTRON HTR CTRL RS485 MMCN3581")
+}
+record(stringin, "$(P)$(R)OrderCode") {
+  field(DESC, "JUMO nameplate Typ")
+  field(VAL,  "702111/8-4300-25/000")
+}
+
+# ---------------- Process values (read-only) ----------------
+record(ai, "$(P)$(R)Temp") {
+  field(DESC, "Analog input measured value")
+  field(DTYP, "asynFloat64")
+  field(INP,  "@asyn($(NAME)_T 0)MODBUS_DATA")
+  field(SCAN, "I/O Intr")
+  field(EGU,  "C")
+  field(PREC, "2")
+  field(HIHI, "9.9E36")
+  field(HHSV, "MAJOR")
+}
+# JUMO error values are 1E37 x code (1 to 8). Codes are positive, so ABS is not needed.
+# (ABS/INT are not accepted by this EPICS build's CALC; FLOOR is.)
+record(calc, "$(P)$(R)TempErr") {
+  field(DESC, "0=OK, 1-8=JUMO error code")
+  field(INPA, "$(P)$(R)Temp CP NMS")
+  field(CALC, "A<9.9E36?0:FLOOR(A/1E37+0.5)")
+}
+record(ai, "$(P)$(R)SPActive") {
+  field(DESC, "Active controller setpoint")
+  field(DTYP, "asynFloat64")
+  field(INP,  "@asyn($(NAME)_PV 0)MODBUS_DATA")
+  field(SCAN, "I/O Intr")
+  field(EGU,  "C")
+  field(PREC, "2")
+}
+record(ai, "$(P)$(R)Actual") {
+  field(DESC, "Controller actual value")
+  field(DTYP, "asynFloat64")
+  field(INP,  "@asyn($(NAME)_PV 2)MODBUS_DATA")
+  field(SCAN, "I/O Intr")
+  field(EGU,  "C")
+  field(PREC, "2")
+  field(HIHI, "9.9E36")
+  field(HHSV, "MAJOR")
+}
+record(ai, "$(P)$(R)Deviation") {
+  field(DESC, "Control deviation (SP - actual)")
+  field(DTYP, "asynFloat64")
+  field(INP,  "@asyn($(NAME)_PV 4)MODBUS_DATA")
+  field(SCAN, "I/O Intr")
+  field(PREC, "2")
+}
+record(ai, "$(P)$(R)OutLevel") {
+  field(DESC, "Heating output level")
+  field(DTYP, "asynFloat64")
+  field(INP,  "@asyn($(NAME)_PV 6)MODBUS_DATA")
+  field(SCAN, "I/O Intr")
+  field(EGU,  "%")
+  field(PREC, "1")
+}
+record(ai, "$(P)$(R)SP1_RBV") {
+  field(DESC, "Setpoint 1 readback")
+  field(DTYP, "asynFloat64")
+  field(INP,  "@asyn($(NAME)_PV 8)MODBUS_DATA")
+  field(SCAN, "I/O Intr")
+  field(EGU,  "C")
+  field(PREC, "2")
+}
+# Units NOT verified (reads ~0.43 with OutLevel 0). No EGU on purpose until
+# the analog output has been measured with a voltmeter.
+record(ai, "$(P)$(R)AOut") {
+  field(DESC, "Analog output (units unverified)")
+  field(DTYP, "asynFloat64")
+  field(INP,  "@asyn($(NAME)_AOUT 0)MODBUS_DATA")
+  field(SCAN, "I/O Intr")
+  field(PREC, "2")
+}
+
+# ---------------- Setpoint selection check ----------------
+record(longin, "$(P)$(R)SPNumber") {
+  field(DESC, "Active setpoint number (expect 1)")
+  field(DTYP, "asynInt32")
+  field(INP,  "@asyn($(NAME)_SPN 0)MODBUS_DATA")
+  field(SCAN, "I/O Intr")
+}
+record(calc, "$(P)$(R)SPNumberChk") {
+  field(DESC, "1=setpoint 1 active, 0=not")
+  field(INPA, "$(P)$(R)SPNumber CP NMS")
+  field(CALC, "A==1?1:0")
+  field(LOLO, "0.5")
+  field(LLSV, "MAJOR")
+}
+
+# ---------------- Mode and status ----------------
+record(mbbi, "$(P)$(R)Mode") {
+  field(DESC, "Controller mode")
+  field(DTYP, "asynInt32")
+  field(INP,  "@asyn($(NAME)_MODE 0)MODBUS_DATA")
+  field(SCAN, "I/O Intr")
+  field(ZRVL, "0") field(ZRST, "Disabled")
+  field(ONVL, "1") field(ONST, "Automatic")
+  field(TWVL, "2") field(TWST, "Autotuning")
+  field(THVL, "3") field(THST, "Manual") field(THSV, "MAJOR")
+  field(UNSV, "MAJOR")
+}
+record(bi, "$(P)$(R)ManualRangeErr") {
+  field(DESC, "Manual due to range over/underflow")
+  field(DTYP, "asynUInt32Digital")
+  field(INP,  "@asynMask($(NAME)_MRE 0 0x1)MODBUS_DATA")
+  field(SCAN, "I/O Intr")
+  field(ZNAM, "No")
+  field(ONAM, "Yes")
+}
+record(bi, "$(P)$(R)ManualActive") {
+  field(DESC, "Manual mode active")
+  field(DTYP, "asynUInt32Digital")
+  field(INP,  "@asynMask($(NAME)_STAT 6 0x4)MODBUS_DATA")
+  field(SCAN, "I/O Intr")
+  field(ZNAM, "No")
+  field(ONAM, "Yes")
+}
+record(bi, "$(P)$(R)AutotuneActive") {
+  field(DESC, "Autotuning active")
+  field(DTYP, "asynUInt32Digital")
+  field(INP,  "@asynMask($(NAME)_STAT 6 0x8)MODBUS_DATA")
+  field(SCAN, "I/O Intr")
+  field(ZNAM, "No")
+  field(ONAM, "Yes")
+}
+record(bi, "$(P)$(R)ControllerOff") {
+  field(DESC, "Controller switched off")
+  field(DTYP, "asynUInt32Digital")
+  field(INP,  "@asynMask($(NAME)_STAT 6 0x10)MODBUS_DATA")
+  field(SCAN, "I/O Intr")
+  field(ZNAM, "On")
+  field(ONAM, "Off")
+}
+record(bi, "$(P)$(R)LoopAlarm") {
+  field(DESC, "Control loop monitoring alarm")
+  field(DTYP, "asynUInt32Digital")
+  field(INP,  "@asynMask($(NAME)_STAT 6 0x20)MODBUS_DATA")
+  field(SCAN, "I/O Intr")
+  field(ZNAM, "OK")
+  field(ONAM, "Alarm")
+  field(OSV,  "MAJOR")
+}
+record(bi, "$(P)$(R)OutLevelAlarm") {
+  field(DESC, "Output level monitoring alarm")
+  field(DTYP, "asynUInt32Digital")
+  field(INP,  "@asynMask($(NAME)_STAT 6 0x40)MODBUS_DATA")
+  field(SCAN, "I/O Intr")
+  field(ZNAM, "OK")
+  field(ONAM, "Alarm")
+  field(OSV,  "MAJOR")
+}
+record(bi, "$(P)$(R)Limit1") {
+  field(DESC, "Limit value monitor 1")
+  field(DTYP, "asynUInt32Digital")
+  field(INP,  "@asynMask($(NAME)_STAT 0 0x1)MODBUS_DATA")
+  field(SCAN, "I/O Intr")
+  field(ZNAM, "Inactive")
+  field(ONAM, "Active")
+}
+record(bi, "$(P)$(R)Limit2") {
+  field(DESC, "Limit value monitor 2")
+  field(DTYP, "asynUInt32Digital")
+  field(INP,  "@asynMask($(NAME)_STAT 0 0x2)MODBUS_DATA")
+  field(SCAN, "I/O Intr")
+  field(ZNAM, "Inactive")
+  field(ONAM, "Active")
+}
+record(bi, "$(P)$(R)Limit3") {
+  field(DESC, "Limit value monitor 3")
+  field(DTYP, "asynUInt32Digital")
+  field(INP,  "@asynMask($(NAME)_STAT 0 0x4)MODBUS_DATA")
+  field(SCAN, "I/O Intr")
+  field(ZNAM, "Inactive")
+  field(ONAM, "Active")
+}
+record(bi, "$(P)$(R)Limit4") {
+  field(DESC, "Limit value monitor 4")
+  field(DTYP, "asynUInt32Digital")
+  field(INP,  "@asynMask($(NAME)_STAT 0 0x8)MODBUS_DATA")
+  field(SCAN, "I/O Intr")
+  field(ZNAM, "Inactive")
+  field(ONAM, "Active")
+}
+
+# Comm status: polls the alarm severity of Temp once per second.
+# TESTED 2026-12-14: drops to 0 (LOLO MAJOR) about 7 s after link loss
+# and recovers automatically when the link returns.
+# Note: Temp keeps its last value while INVALID. Screens must show CommOK
+# or the PV severity.
+record(calc, "$(P)$(R)CommOK") {
+  field(DESC, "1=Temp valid, 0=comm loss")
+  field(SCAN, "1 second")
+  field(INPA, "$(P)$(R)Temp.SEVR NPP NMS")
+  field(CALC, "A<3?1:0")
+  field(LOLO, "0.5")
+  field(LLSV, "MAJOR")
+}
+
+# ---------------- Setpoint 1 (write). Display SP1_RBV, not SP1. ----------------
+# DRVL/DRVH CLAMP: a request outside -200..30 is written as the nearest limit.
+# SP1 reads 0 after every IOC restart; that value is NOT the controller's setpoint.
+# Writes go to controller RAM only (not saved to EEPROM).
+record(ao, "$(P)$(R)SP1") {
+  field(DESC, "Setpoint 1 (display SP1_RBV)")
+  field(DTYP, "asynFloat64")
+  field(OUT,  "@asyn($(NAME)_SP1W 0)MODBUS_DATA")
+  field(EGU,  "C")
+  field(PREC, "2")
+  field(DRVL, "-200")
+  field(DRVH, "30")
+  field(LOPR, "-200")
+  field(HOPR, "30")
+}
+
+# ---------------- PID parameters, block 1 (RAM only until SaveConfig) ----------------
+# Write records start at 0 (or "P" for ControlStruct) after an IOC restart.
+# Those values were never sent to the controller. Display the _RBV records.
+record(mbbi, "$(P)$(R)ControlStruct_RBV") {
+  field(DESC, "Control structure 1")
+  field(DTYP, "asynInt32")
+  field(INP,  "@asyn($(NAME)_CS 0)MODBUS_DATA")
+  field(SCAN, "I/O Intr")
+  field(ZRVL, "0") field(ZRST, "P")
+  field(ONVL, "1") field(ONST, "I")
+  field(TWVL, "2") field(TWST, "PD")
+  field(THVL, "3") field(THST, "PI")
+  field(FRVL, "4") field(FRST, "PID")
+}
+record(mbbo, "$(P)$(R)ControlStruct") {
+  field(DESC, "Control structure 1")
+  field(DTYP, "asynInt32")
+  field(OUT,  "@asyn($(NAME)_CSW 0)MODBUS_DATA")
+  field(ZRVL, "0") field(ZRST, "P")
+  field(ONVL, "1") field(ONST, "I")
+  field(TWVL, "2") field(TWST, "PD")
+  field(THVL, "3") field(THST, "PI")
+  field(FRVL, "4") field(FRST, "PID")
+}
+record(ai, "$(P)$(R)Xp1_RBV") {
+  field(DESC, "Proportional band Xp1")
+  field(DTYP, "asynFloat64")
+  field(INP,  "@asyn($(NAME)_PIDF 0)MODBUS_DATA")
+  field(SCAN, "I/O Intr")
+  field(PREC, "2")
+}
+# Manual: Xp must be > 0 for a continuous controller.
+# XPMIN default 0.01 is a TEMPORARY floor, below every current Xp1
+# (lowest is 0.0713). DRVL clamps UP, so keep it at or below each controller's
+# current Xp1, or a write would raise Xp1 above what the operator typed.
+record(ao, "$(P)$(R)Xp1") {
+  field(DESC, "Prop. band Xp1 (must be >0)")
+  field(DTYP, "asynFloat64")
+  field(OUT,  "@asyn($(NAME)_XPW 0)MODBUS_DATA")
+  field(PREC, "2")
+  field(DRVL, "$(XPMIN=0.01)")
+  field(DRVH, "9999")
+}
+record(ai, "$(P)$(R)Tv1_RBV") {
+  field(DESC, "Derivative time Tv1")
+  field(DTYP, "asynFloat64")
+  field(INP,  "@asyn($(NAME)_PIDF 4)MODBUS_DATA")
+  field(SCAN, "I/O Intr")
+  field(EGU,  "s")
+  field(PREC, "1")
+}
+record(ao, "$(P)$(R)Tv1") {
+  field(DESC, "Derivative time Tv1")
+  field(DTYP, "asynFloat64")
+  field(OUT,  "@asyn($(NAME)_TVW 0)MODBUS_DATA")
+  field(EGU,  "s")
+  field(PREC, "1")
+  field(DRVL, "0")
+  field(DRVH, "9999")
+}
+record(ai, "$(P)$(R)Tn1_RBV") {
+  field(DESC, "Reset time Tn1")
+  field(DTYP, "asynFloat64")
+  field(INP,  "@asyn($(NAME)_PIDF 8)MODBUS_DATA")
+  field(SCAN, "I/O Intr")
+  field(EGU,  "s")
+  field(PREC, "1")
+}
+record(ao, "$(P)$(R)Tn1") {
+  field(DESC, "Reset time Tn1")
+  field(DTYP, "asynFloat64")
+  field(OUT,  "@asyn($(NAME)_TNW 0)MODBUS_DATA")
+  field(EGU,  "s")
+  field(PREC, "1")
+  field(DRVL, "0")
+  field(DRVH, "9999")
+}
+record(longin, "$(P)$(R)Y0_RBV") {
+  field(DESC, "Working point Y0 (P/PD only)")
+  field(DTYP, "asynInt32")
+  field(INP,  "@asyn($(NAME)_PIDI 0)MODBUS_DATA")
+  field(SCAN, "I/O Intr")
+  field(EGU,  "%")
+}
+record(longout, "$(P)$(R)Y0") {
+  field(DESC, "Working point Y0 (P/PD only)")
+  field(DTYP, "asynInt32")
+  field(OUT,  "@asyn($(NAME)_Y0W 0)MODBUS_DATA")
+  field(EGU,  "%")
+  field(DRVL, "-100")
+  field(DRVH, "100")
+}
+record(longin, "$(P)$(R)Y1_RBV") {
+  field(DESC, "Max output level Y1")
+  field(DTYP, "asynInt32")
+  field(INP,  "@asyn($(NAME)_PIDI 1)MODBUS_DATA")
+  field(SCAN, "I/O Intr")
+  field(EGU,  "%")
+}
+record(longout, "$(P)$(R)Y1") {
+  field(DESC, "Max output level Y1")
+  field(DTYP, "asynInt32")
+  field(OUT,  "@asyn($(NAME)_Y1W 0)MODBUS_DATA")
+  field(EGU,  "%")
+  field(DRVL, "0")
+  field(DRVH, "100")
+}
+# Register 0x1F1B is the minimum output limit (Y2), confirmed against the front panel.
+record(longin, "$(P)$(R)Y2_RBV") {
+  field(DESC, "Min output level Y2 (reg 0x1F1B)")
+  field(DTYP, "asynInt32")
+  field(INP,  "@asyn($(NAME)_PIDI 2)MODBUS_DATA")
+  field(SCAN, "I/O Intr")
+  field(EGU,  "%")
+}
+record(longout, "$(P)$(R)Y2") {
+  field(DESC, "Min output level Y2 (reg 0x1F1B)")
+  field(DTYP, "asynInt32")
+  field(OUT,  "@asyn($(NAME)_Y2W 0)MODBUS_DATA")
+  field(EGU,  "%")
+  field(DRVL, "-100")
+  field(DRVH, "100")
+}
+
+# ---------------- Commands: plain writes, behavior UNTESTED, no auto-reset ----------------
+# Do not use AutotuneStart, AutotuneAbort, GoAuto or AckLimits until their
+# behavior is known. SaveConfig stores the configuration in EEPROM; endurance
+# is undocumented, so use it rarely and never from a script.
+record(bo, "$(P)$(R)AutotuneStart") {
+  field(DESC, "WARN: output may swing 0-100%")
+  field(DTYP, "asynInt32")
+  field(OUT,  "@asyn($(NAME)_ATS 0)MODBUS_DATA")
+  field(ZNAM, "Idle")
+  field(ONAM, "Start")
+}
+record(bo, "$(P)$(R)AutotuneAbort") {
+  field(DESC, "Abort autotuning (untested)")
+  field(DTYP, "asynInt32")
+  field(OUT,  "@asyn($(NAME)_ATA 0)MODBUS_DATA")
+  field(ZNAM, "Idle")
+  field(ONAM, "Abort")
+}
+record(bo, "$(P)$(R)GoAuto") {
+  field(DESC, "Change to automatic (untested)")
+  field(DTYP, "asynInt32")
+  field(OUT,  "@asyn($(NAME)_AUTO 0)MODBUS_DATA")
+  field(ZNAM, "Idle")
+  field(ONAM, "Auto")
+}
+record(bo, "$(P)$(R)AckLimits") {
+  field(DESC, "Ack limit alarms (untested)")
+  field(DTYP, "asynInt32")
+  field(OUT,  "@asyn($(NAME)_ACK 0)MODBUS_DATA")
+  field(ZNAM, "Idle")
+  field(ONAM, "Ack")
+}
+record(bo, "$(P)$(R)SaveConfig") {
+  field(DESC, "Save config to EEPROM, sparingly")
+  field(DTYP, "asynInt32")
+  field(OUT,  "@asyn($(NAME)_SAVE 0)MODBUS_DATA")
+  field(ZNAM, "Idle")
+  field(ONAM, "Save")
+}

@@ -63,6 +63,20 @@ iocshLoad("simpleMono.iocsh", "PREFIX=18ID:, INSTANCE=Mono, BRAGGMOTOR=18ID_Aero
 
 ##################################################################################################
 
+# diraTRON heaters: 4x JUMO 702111, Modbus RTU via NPort 5450 serial port 3
+# noProcessEos = 0 keeps asynInterposeEos active so split RTU replies are
+# reassembled. Do NOT set input/output EOS strings on MOXA3 (binary link).
+drvAsynIPPortConfigure("MOXA3", "164.54.204.149:4003", 0, 0, 0)
+# modbusInterposeConfig(port, linkType 1=RTU, timeout ms, write delay ms)
+modbusInterposeConfig("MOXA3", 1, 1000, 35)
+
+iocshLoad("diraTRON.iocsh", "NAME=DMM1,SLAVE=1,P=18ID:Mono:,R=DMM1Optic:TCtrl:,LABEL=1st_DMM_Optic_Heater")
+iocshLoad("diraTRON.iocsh", "NAME=DCM1,SLAVE=2,P=18ID:Mono:,R=DCM1Xtal:TCtrl:,LABEL=1st_DCM_Crystal_Heater")
+iocshLoad("diraTRON.iocsh", "NAME=DMM2,SLAVE=3,P=18ID:Mono:,R=DMM2Optic:TCtrl:,LABEL=2nd_DMM_Optic_Heater")
+iocshLoad("diraTRON.iocsh", "NAME=DCM2,SLAVE=4,P=18ID:Mono:,R=DCM2Xtal:TCtrl:,LABEL=2nd_DCM_Crystal_Heater")
+
+##################################################################################################
+
 ### Set up slit pseudo motors
 #dbLoadRecords("$(OPTICS)/opticsApp/Db/2slit_soft.vdb","P=18ID_DMC_E01:,SLIT=JJ_D_V:,mXp=1,mXn=2")
 #dbLoadRecords("$(OPTICS)/opticsApp/Db/2slit_soft.vdb","P=18ID_DMC_E01:,SLIT=JJ_D_H:,mXp=4,mXn=3")
