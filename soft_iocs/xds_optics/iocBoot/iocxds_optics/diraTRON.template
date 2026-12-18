@@ -76,8 +76,11 @@ record(ai, "$(P)$(R)SP1_RBV") {
   field(EGU,  "C")
   field(PREC, "2")
 }
-# Units NOT verified (reads ~0.43 with OutLevel 0). No EGU on purpose until
-# the analog output has been measured with a voltmeter.
+# Units and meaning NOT verified. Reads 0.4248 with OutLevel 0 (DMM1), which
+# matches no default output value in the manual. No EGU on purpose. A voltmeter
+# check under load was unreliable (wiring). To settle it, read the panel's
+# Configuration > Analog output (source, signal type, scaling) or log AOut
+# against OutLevel at several output levels.
 record(ai, "$(P)$(R)AOut") {
   field(DESC, "Analog output (units unverified)")
   field(DTYP, "asynFloat64")
@@ -213,7 +216,8 @@ record(calc, "$(P)$(R)CommOK") {
 # ---------------- Setpoint 1 (write). Display SP1_RBV, not SP1. ----------------
 # DRVL/DRVH CLAMP: a request outside -200..30 is written as the nearest limit.
 # SP1 reads 0 after every IOC restart; that value is NOT the controller's setpoint.
-# Writes go to controller RAM only (not saved to EEPROM).
+# Writes go to controller RAM. Whether SaveConfig stores the setpoint to
+# EEPROM is NOT proven (only Tn1 was shown to persist).
 record(ao, "$(P)$(R)SP1") {
   field(DESC, "Setpoint 1 (display SP1_RBV)")
   field(DTYP, "asynFloat64")
@@ -226,7 +230,9 @@ record(ao, "$(P)$(R)SP1") {
   field(HOPR, "30")
 }
 
-# ---------------- PID parameters, block 1 (RAM only until SaveConfig) ----------------
+# ---------------- PID parameters, block 1 (RAM until SaveConfig) ----------------
+# Writes go to controller RAM. SaveConfig stores them in EEPROM: confirmed for
+# Tn1 on DMM1 (survived a power cycle); not checked for the other parameters.
 # Write records start at 0 (or "P" for ControlStruct) after an IOC restart.
 # Those values were never sent to the controller. Display the _RBV records.
 record(mbbi, "$(P)$(R)ControlStruct_RBV") {
@@ -350,10 +356,20 @@ record(longout, "$(P)$(R)Y2") {
   field(DRVH, "100")
 }
 
-# ---------------- Commands: plain writes, behavior UNTESTED, no auto-reset ----------------
-# Do not use AutotuneStart, AutotuneAbort, GoAuto or AckLimits until their
-# behavior is known. SaveConfig stores the configuration in EEPROM; endurance
-# is undocumented, so use it rarely and never from a script.
+# ---------------- Commands: plain writes, no auto-reset ----------------
+# Write 1, wait, write 0 (the GUI sends 1 on press and 0 on release).
+# Status is for DMM1 only; the other three controllers have not been written to.
+#   AutotuneStart : NEVER RUN. Output may swing 0-100%. Needs a supervised plan.
+#   AutotuneAbort : NEVER RUN. Do not press while idle until the register
+#                   semantics are known (it may toggle start).
+#   GoAuto        : caput tested, Manual -> Automatic. GUI button not verified.
+#   AckLimits     : write and 1/0 sequence accepted, also from the GUI. No
+#                   effect on the controller shown (no active Limit1).
+#   SaveConfig    : tested. Stores the whole configuration in EEPROM; Tn1
+#                   persisted over a power cycle. Endurance is undocumented
+#                   (DMM1 has had three saves), so use it rarely and never
+#                   from a script.
+# The 0 write is verified only for GoAuto, AckLimits and SaveConfig.
 record(bo, "$(P)$(R)AutotuneStart") {
   field(DESC, "WARN: output may swing 0-100%")
   field(DTYP, "asynInt32")
@@ -369,14 +385,14 @@ record(bo, "$(P)$(R)AutotuneAbort") {
   field(ONAM, "Abort")
 }
 record(bo, "$(P)$(R)GoAuto") {
-  field(DESC, "Change to automatic (untested)")
+  field(DESC, "Change to automatic (caput tested)")
   field(DTYP, "asynInt32")
   field(OUT,  "@asyn($(NAME)_AUTO 0)MODBUS_DATA")
   field(ZNAM, "Idle")
   field(ONAM, "Auto")
 }
 record(bo, "$(P)$(R)AckLimits") {
-  field(DESC, "Ack limit alarms (untested)")
+  field(DESC, "Ack limit alarms (write path only)")
   field(DTYP, "asynInt32")
   field(OUT,  "@asyn($(NAME)_ACK 0)MODBUS_DATA")
   field(ZNAM, "Idle")

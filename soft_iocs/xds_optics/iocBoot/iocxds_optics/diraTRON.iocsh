@@ -21,7 +21,8 @@ drvModbusAsynConfigure("$(NAME)_PV",   "$(TCP=MOXA3)", $(SLAVE), 3, 28688, 10, "
 drvModbusAsynConfigure("$(NAME)_STAT", "$(TCP=MOXA3)", $(SLAVE), 3, 27984,  7, "UINT16",     $(FAST=4000),  "diraTRON")
 # 0x4B38 controller mode
 drvModbusAsynConfigure("$(NAME)_MODE", "$(TCP=MOXA3)", $(SLAVE), 3, 19256,  1, "UINT16",     $(FAST=4000),  "diraTRON")
-# 0x7050 analog output (units NOT verified: reads ~0.43 with OutLevel 0)
+# 0x7050 analog output. Units and meaning NOT verified: reads ~0.42 with
+# OutLevel 0 (DMM1), which matches no default output value in the manual.
 drvModbusAsynConfigure("$(NAME)_AOUT", "$(TCP=MOXA3)", $(SLAVE), 3, 28752,  2, "FLOAT32_LE", $(MED=10000), "diraTRON")
 # 0x52E9 active setpoint number
 drvModbusAsynConfigure("$(NAME)_SPN",  "$(TCP=MOXA3)", $(SLAVE), 3, 21225,  1, "UINT16",     $(MED=10000), "diraTRON")
@@ -44,7 +45,7 @@ drvModbusAsynConfigure("$(NAME)_CSW",  "$(TCP=MOXA3)", $(SLAVE),  6,  7936, 1, "
 drvModbusAsynConfigure("$(NAME)_XPW",  "$(TCP=MOXA3)", $(SLAVE), 16,  7938, 2, "FLOAT32_LE", 0, "diraTRON")
 # 0x1F06 Tv1 (tested on DMM1 only)
 drvModbusAsynConfigure("$(NAME)_TVW",  "$(TCP=MOXA3)", $(SLAVE), 16,  7942, 2, "FLOAT32_LE", 0, "diraTRON")
-# 0x1F0A Tn1 (tested on DMM1 only)
+# 0x1F0A Tn1 (tested on DMM1 only; also saved to EEPROM and survived a power cycle)
 drvModbusAsynConfigure("$(NAME)_TNW",  "$(TCP=MOXA3)", $(SLAVE), 16,  7946, 2, "FLOAT32_LE", 0, "diraTRON")
 # 0x1F19 Y0 (rewrite-tested on DMM1 only)
 drvModbusAsynConfigure("$(NAME)_Y0W",  "$(TCP=MOXA3)", $(SLAVE),  6,  7961, 1, "INT16",      0, "diraTRON")
@@ -53,16 +54,25 @@ drvModbusAsynConfigure("$(NAME)_Y1W",  "$(TCP=MOXA3)", $(SLAVE),  6,  7962, 1, "
 # 0x1F1B Y2 (min output; interface doc mislabels it "Y1 min").
 #   CONFIRMED against the front panel. Rewrite-tested on DMM1 only.
 drvModbusAsynConfigure("$(NAME)_Y2W",  "$(TCP=MOXA3)", $(SLAVE),  6,  7963, 1, "INT16",      0, "diraTRON")
-# Commands: plain writes, semantics undocumented, UNTESTED. Do not use.
-# 0x5350 autotune start
+
+# Commands: plain writes, semantics undocumented. The records are enums that do
+# not auto-reset: write 1, wait, write 0 (the GUI sends 1 on press, 0 on release).
+# Status below is for DMM1 only; the other three have not been written to.
+# 0x5350 autotune start. NEVER RUN. The 0 write is unverified. Do not use
+#   without a supervised plan (output may swing 0-100%).
 drvModbusAsynConfigure("$(NAME)_ATS",  "$(TCP=MOXA3)", $(SLAVE),  6, 21328, 1, "UINT16",     0, "diraTRON")
-# 0x5351 autotune abort
+# 0x5351 autotune abort. NEVER RUN. The 0 write is unverified. Do not press
+#   while idle until the register semantics are known (it may toggle start).
 drvModbusAsynConfigure("$(NAME)_ATA",  "$(TCP=MOXA3)", $(SLAVE),  6, 21329, 1, "UINT16",     0, "diraTRON")
-# 0x5353 change to automatic
+# 0x5353 change to automatic. Tested via caput: Manual -> Automatic. The GUI
+#   button is not yet verified.
 drvModbusAsynConfigure("$(NAME)_AUTO", "$(TCP=MOXA3)", $(SLAVE),  6, 21331, 1, "UINT16",     0, "diraTRON")
-# 0x5368 acknowledge limit alarms
+# 0x5368 acknowledge limit alarms. The write and the 1/0 sequence are accepted
+#   (also from the GUI). No effect on the controller was shown (no active Limit1).
 drvModbusAsynConfigure("$(NAME)_ACK",  "$(TCP=MOXA3)", $(SLAVE),  6, 21352, 1, "UINT16",     0, "diraTRON")
-# 0x6D00 save configuration to EEPROM (use sparingly; endurance undocumented)
+# 0x6D00 save configuration to EEPROM (use sparingly; endurance undocumented).
+#   Saves the WHOLE configuration. Tested on DMM1: persists over a power cycle
+#   (Tn1). States: [0] Idle, [1] Save. DMM1 has had three saves so far.
 drvModbusAsynConfigure("$(NAME)_SAVE", "$(TCP=MOXA3)", $(SLAVE),  6, 27904, 1, "UINT16",     0, "diraTRON")
 
 dbLoadRecords("diraTRON.template", "P=$(P),R=$(R),NAME=$(NAME),LABEL=$(LABEL),XPMIN=$(XPMIN=0.01)")
