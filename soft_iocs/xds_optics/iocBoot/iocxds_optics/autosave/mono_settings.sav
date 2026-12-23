@@ -1,4 +1,4 @@
-# Autosave release 6.1, compiled Thu Nov  5 15:31:56 2026	Automatically generated - DO NOT MODIFY - 261218-153605
+# Autosave release 6.1, compiled Thu Nov  5 15:31:56 2026	Automatically generated - DO NOT MODIFY - 261223-130958
 18ID:Mono:offset_mode 0
 18ID:Mono:crystal_mode 3
 18ID:Mono:crystal_mode.ZRST Silicon
@@ -50,8 +50,8 @@
 18ID:Mono:EnergyC4 1
 18ID:Mono:EnergyC5 1
 18ID:Mono:Energy_able.VAL 0
-18ID:Mono:Offset.DHLM 7912.4812523079
-18ID:Mono:Offset.DLLM -7912.4812523079
+18ID:Mono:Offset.DHLM 98905.997109709
+18ID:Mono:Offset.DLLM -98905.997109709
 18ID:Mono:Offset.TWV 1
 18ID:Mono:Offset.DISA 0
 18ID:Mono:Offset.DISP 0
